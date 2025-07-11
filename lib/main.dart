@@ -10,7 +10,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
- 
+
   runApp(const MyApp());
 }
 
@@ -25,10 +25,10 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => BankBalanceProvider()),
       ],
       child: MaterialApp(
-        title: 'Transaction & Bank Balance App',
+        title: 'Shiju Charity',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
-        home: ShijuCharityTVPage(),
+        home: TransactionScreen(),
       ),
     );
   }

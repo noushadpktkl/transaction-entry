@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shiju_charity_app/transaction_provider.dart';
+import 'transaction_provider.dart';
 
 class ShijuCharityTVPage extends StatelessWidget {
   const ShijuCharityTVPage({super.key});
@@ -21,7 +21,6 @@ class ShijuCharityTVPage extends StatelessWidget {
         listen: false,
       );
       bankProvider.loadLatestBalance();
-      transactionProvider.loadTotalCombinedAmount();
     });
 
     return Scaffold(
@@ -128,12 +127,28 @@ class ShijuCharityTVPage extends StatelessWidget {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                Text(
-                                                  '₹${_formatAmount(amount)}',
-                                                  style: const TextStyle(
-                                                    fontSize: 32,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: Colors.black,
+                                                AnimatedSwitcher(
+                                                  duration: const Duration(
+                                                    milliseconds: 500,
+                                                  ),
+                                                  transitionBuilder:
+                                                      (child, animation) {
+                                                        return FadeTransition(
+                                                          opacity: animation,
+                                                          child: child,
+                                                        );
+                                                      },
+                                                  child: Text(
+                                                    '₹${_formatAmount(amount)}',
+                                                    key: ValueKey<int>(
+                                                      amount,
+                                                    ), // Ensure unique key for animation
+                                                    style: const TextStyle(
+                                                      fontSize: 32,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: Colors.black,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(height: 4),
@@ -172,7 +187,6 @@ class ShijuCharityTVPage extends StatelessWidget {
                             );
                           },
                         ),
-
                         // Donation List
                         Expanded(
                           child: Consumer<TransactionProvider>(
@@ -213,10 +227,24 @@ class ShijuCharityTVPage extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
-                                    itemCount: docs.length,
+                                    itemCount: docs.length + 1,
                                     separatorBuilder: (_, __) =>
                                         const SizedBox(height: 8),
                                     itemBuilder: (context, index) {
+                                      if (index == docs.length) {
+                                        return Center(
+                                          child: TextButton(
+                                            onPressed: provider.loadMore,
+                                            child: const Text(
+                                              'Load More',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
                                       final data =
                                           docs[index].data()
                                               as Map<String, dynamic>;
@@ -313,7 +341,7 @@ class ShijuCharityTVPage extends StatelessWidget {
       child: Row(
         children: [
           // LEFT: Image & Title
-          Image.asset('assets/shiju.png', height: screenHeight * 0.16),
+          Image.asset('assets/shiju1.png', height: screenHeight * 0.16),
 
           const SizedBox(width: 20),
 
@@ -325,7 +353,7 @@ class ShijuCharityTVPage extends StatelessWidget {
                   child: Consumer<BankBalanceProvider>(
                     builder: (context, provider, _) {
                       return _bankCard(
-                        title: 'Federal bank',
+                        title: 'Federal Bank',
                         fieldKey: 'FEDERAL',
                         logoPath: 'assets/federalbank.png',
                         gradient: const LinearGradient(
@@ -372,7 +400,7 @@ class ShijuCharityTVPage extends StatelessWidget {
 
   Widget _bankCard({
     required String title,
-    required String fieldKey, // "FEDERAL" or "BOB"
+    required String fieldKey,
     required String logoPath,
     required Gradient gradient,
   }) {
