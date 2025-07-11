@@ -28,6 +28,7 @@ class MyApp extends StatelessWidget {
         title: 'Transaction & Bank Balance App',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
+        // home: TransactionScreen(),
         home: ShijuCharityTVPage(),
       ),
     );

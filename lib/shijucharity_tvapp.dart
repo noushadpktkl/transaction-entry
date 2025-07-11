@@ -131,8 +131,8 @@ class ShijuCharityTVPage extends StatelessWidget {
                                                 Text(
                                                   '₹${_formatAmount(amount)}',
                                                   style: const TextStyle(
-                                                    fontSize: 32,
-                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 40,
+                                                    fontWeight: FontWeight.bold,
                                                     color: Colors.black,
                                                   ),
                                                 ),
@@ -392,7 +392,7 @@ class ShijuCharityTVPage extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              height: 120,
+              // height: 120,
               decoration: BoxDecoration(
                 gradient: gradient,
                 borderRadius: BorderRadius.circular(24),
@@ -418,8 +418,8 @@ class ShijuCharityTVPage extends StatelessWidget {
                             '₹${_formatAmount(amount)}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
@@ -430,8 +430,8 @@ class ShijuCharityTVPage extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],

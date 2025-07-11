@@ -76,7 +76,7 @@ class TransactionProvider extends ChangeNotifier {
 
   bool addedToBank = false;
   String? editingId;
-  int limit = 5;
+  int limit = 25;
 
   int _totalCombinedAmount = 0;
 
@@ -125,7 +125,7 @@ class TransactionProvider extends ChangeNotifier {
       .snapshots();
 
   void loadMore() {
-    limit += 5;
+    limit += limit;
     notifyListeners();
   }
 
