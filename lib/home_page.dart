@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shiju_charity_app/recipt_page.dart';
@@ -29,15 +30,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
     bankProvider.loadLatestBalance();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Transaction App"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.bug_report),
-            onPressed: () => transactionProvider.checkCollectionData(),
-          ),
-        ],
-      ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: LayoutBuilder(
@@ -78,8 +70,137 @@ class _TransactionScreenState extends State<TransactionScreen> {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        // mainAxisSize: MainAxisSize.min,
         children: [
+          /// TRANSACTION FORM
+          Card(
+            elevation: 3,
+            margin: const EdgeInsets.only(bottom: 20),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Add transactions",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    TextFormField(
+                      controller: provider.nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Name',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (val) =>
+                          val == null || val.isEmpty ? 'Enter name' : null,
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: provider.placeController,
+                      decoration: const InputDecoration(
+                        labelText: 'Place (Optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: provider.phoneController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number (Optional)',
+                        border: OutlineInputBorder(),
+                        prefixText: '+91 ',
+                        hintText: '10-digit mobile number',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextFormField(
+                            controller: provider.amountController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Amount',
+                              prefixText: '₹ ',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (val) =>
+                                val == null ||
+                                    val.isEmpty ||
+                                    int.tryParse(val) == null
+                                ? 'Enter valid amount'
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: CheckboxListTile(
+                            value: provider.addedToBank,
+                            onChanged: (val) => provider.toggleAddedToBank(val),
+                            title: const Text("Add to Bank"),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          final success = await provider.submitForm(_formKey);
+                          if (success && context.mounted) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ReceiptOverlay(),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: Text(
+                          provider.editingId == null
+                              ? 'Add Transaction'
+                              : 'Update Transaction',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const Divider(
+            color: Colors.grey,
+            thickness: 2,
+            indent: 5,
+            endIndent: 5,
+          ),
+
+          SizedBox(height: 15),
           Card(
             elevation: 3,
             margin: const EdgeInsets.only(bottom: 20),
@@ -170,6 +291,13 @@ class _TransactionScreenState extends State<TransactionScreen> {
                         child: ElevatedButton.icon(
                           icon: const Icon(Icons.save),
                           label: const Text("Save"),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor:
+                                Colors.green, // Makes the button green
+                            foregroundColor:
+                                Colors.white, // Makes the text white
+                          ),
                           onPressed: () async {
                             final value = bankProvider.federalController.text
                                 .trim();
@@ -230,6 +358,13 @@ class _TransactionScreenState extends State<TransactionScreen> {
                         child: ElevatedButton.icon(
                           icon: const Icon(Icons.save),
                           label: const Text("Save"),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor:
+                                Colors.green, // Makes the button green
+                            foregroundColor:
+                                Colors.white, // Makes the text white
+                          ),
                           onPressed: () async {
                             final value = bankProvider.barodaController.text
                                 .trim();
@@ -266,9 +401,12 @@ class _TransactionScreenState extends State<TransactionScreen> {
               ),
             ),
           ),
+
+          /// TRANSACTION FORM
           Form(
             key: _formKey,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 TextFormField(
                   controller: provider.nameController,
@@ -298,13 +436,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
                     prefixText: '+91 ',
                     hintText: '10-digit mobile number',
                   ),
-                  validator: (val) {
-                    if (val == null || val.isEmpty) return null;
-                    if (val.length != 10 || int.tryParse(val) == null) {
-                      return 'Enter a valid 10-digit phone number';
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -332,9 +463,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
                       flex: 2,
                       child: CheckboxListTile(
                         value: provider.addedToBank,
-                        onChanged: (val) {
-                          provider.setAddedToBank(val ?? false);
-                        },
+                        onChanged: (val) => provider.toggleAddedToBank(val),
                         title: const Text("Add to Bank"),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
@@ -343,72 +472,23 @@ class _TransactionScreenState extends State<TransactionScreen> {
                     ),
                   ],
                 ),
-                if (provider.addedToBank)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CheckboxListTile(
-                          title: const Text("Federal Bank"),
-                          value: selectedBank == 'federal',
-                          onChanged: provider.addedToBank
-                              ? (val) {
-                                  setState(() {
-                                    selectedBank = val == true
-                                        ? 'federal'
-                                        : null;
-                                    provider.setBankName(selectedBank);
-                                  });
-                                }
-                              : null,
-                        ),
-                      ),
-                      Expanded(
-                        child: CheckboxListTile(
-                          title: const Text("Bank of Baroda"),
-                          value: selectedBank == 'baroda',
-                          onChanged: provider.addedToBank
-                              ? (val) {
-                                  setState(() {
-                                    selectedBank = val == true
-                                        ? 'baroda'
-                                        : null;
-                                    provider.setBankName(selectedBank);
-                                  });
-                                }
-                              : null,
-                        ),
-                      ),
-                    ],
-                  ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () async {
-                      if (provider.addedToBank && selectedBank == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please select a bank')),
-                        );
-                        return;
-                      }
                       final success = await provider.submitForm(_formKey);
-                      if (success &&
-                          provider.latestName.isNotEmpty &&
-                          provider.latestAmount > 0) {
+                      if (success && context.mounted) {
                         Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => ReceiptOverlay()),
-                        );
-                      } else if (!success) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Failed to save transaction'),
-                          ),
                         );
                       }
                     },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
                     ),
                     child: Text(
                       provider.editingId == null
@@ -429,6 +509,8 @@ class _TransactionScreenState extends State<TransactionScreen> {
     BuildContext context,
     TransactionProvider provider,
   ) {
+    final isWide = MediaQuery.of(context).size.width > 700;
+
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -478,49 +560,56 @@ class _TransactionScreenState extends State<TransactionScreen> {
             onChanged: provider.setSearchQuery,
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 300,
-            child: StreamBuilder<List<QueryDocumentSnapshot>>(
-              stream: provider.filteredTransactionStream,
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: provider.transactionStream,
               builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text("Error loading transactions");
+                }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final docs = snapshot.data!;
+
+                final docs = snapshot.data!.docs;
                 if (docs.isEmpty) {
-                  return const Center(child: Text('No transactions found.'));
+                  return const Center(child: Text("No transactions found."));
                 }
+
                 return ListView.builder(
-                  itemCount: docs.length + 1,
+                  itemCount: docs.length,
+                  shrinkWrap: !isWide,
+                  physics: isWide
+                      ? const AlwaysScrollableScrollPhysics()
+                      : const NeverScrollableScrollPhysics(),
                   itemBuilder: (context, index) {
-                    if (index == docs.length) {
-                      return Center(
-                        child: TextButton(
-                          onPressed: provider.loadMore,
-                          child: const Text('Load More'),
-                        ),
-                      );
-                    }
-                    final data = docs[index].data() as Map<String, dynamic>;
-                    final time = (data['time'] as Timestamp?)?.toDate();
+                    final doc = docs[index];
+                    final data = doc.data() as Map<String, dynamic>;
+
+                    final Timestamp? timeTimestamp = data['time'];
+                    final Timestamp? lastEditedTimestamp = data['lastEdited'];
+                    final DateTime? timeDate = timeTimestamp?.toDate();
+                    final DateTime? lastEditedDate = lastEditedTimestamp
+                        ?.toDate();
+
                     return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         title: Text(
-                          "${data['name']} - ₹${_formatAmount(data['amount'])}",
+                          "${data['name']} - ₹${data['amount']}",
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (data['place'] != null)
+                            if ((data['place'] ?? '').toString().isNotEmpty)
                               Text("Place: ${data['place']}"),
-                            if (data['phoneNumber'] != null)
-                              Text("Phone: ${data['phoneNumber']}"),
-                            if (time != null)
-                              Text("Time: ${_formatDateTime(time)}"),
-                            if (data['bankName'] != null)
+                            if (timeDate != null)
+                              Text("Time: ${_formatDateTime(timeDate)}"),
+                            if (lastEditedDate != null)
                               Text(
-                                "Bank: ${data['bankName']}",
-                                style: const TextStyle(color: Colors.indigo),
+                                "Edited: ${_formatDateTime(lastEditedDate)}",
+                                style: const TextStyle(color: Colors.orange),
                               ),
                           ],
                         ),
@@ -529,16 +618,12 @@ class _TransactionScreenState extends State<TransactionScreen> {
                           children: [
                             IconButton(
                               icon: const Icon(Icons.edit, color: Colors.blue),
-                              onPressed: () =>
-                                  provider.editTransaction(docs[index]),
+                              onPressed: () => provider.editTransaction(doc),
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _confirmDelete(
-                                context,
-                                docs[index].id,
-                                provider,
-                              ),
+                              onPressed: () =>
+                                  _confirmDelete(context, doc.id, provider),
                             ),
                           ],
                         ),

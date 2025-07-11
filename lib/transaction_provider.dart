@@ -80,7 +80,7 @@ class TransactionProvider extends ChangeNotifier {
 
   bool addedToBank = false;
   String? editingId;
-  int limit = 5;
+  int limit = 25;
 
   String latestName = '';
   int latestAmount = 0;
@@ -101,6 +101,12 @@ class TransactionProvider extends ChangeNotifier {
 
   void setAddedToBank(bool val) {
     addedToBank = val;
+    notifyListeners();
+  }
+
+  /// ✅ Added toggle method
+  void toggleAddedToBank(bool? val) {
+    addedToBank = !addedToBank;
     notifyListeners();
   }
 
@@ -162,7 +168,7 @@ class TransactionProvider extends ChangeNotifier {
       .snapshots();
 
   void loadMore() {
-    limit += 5;
+    limit += limit;
     notifyListeners();
   }
 
