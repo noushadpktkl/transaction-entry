@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "939293645751",
+    "firebase_url": "https://shiju-charity-app-default-rtdb.firebaseio.com",
+    "project_id": "shiju-charity-app",
+    "storage_bucket": "shiju-charity-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939293645751:android:2d94fd779a7a35381d2632",
+        "android_client_info": {
+          "package_name": "com.spine.shiju_charity_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBx836b83ibMfF3bUhQSVQS53lKsVKdcWE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
