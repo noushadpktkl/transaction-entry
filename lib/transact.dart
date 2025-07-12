@@ -404,194 +404,202 @@ class TransactionScreen2 extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionHistorySection(
-    BuildContext context,
-    TransactionProvider provider,
-  ) {
-    final isWide = MediaQuery.of(context).size.width > 700;
+Widget _buildTransactionHistorySection(
+       BuildContext context,
+       TransactionProvider provider,
+       ) {
+     final isWide = MediaQuery.of(context).size.width > 700;
 
-    Widget listViewWidget = StreamBuilder<QuerySnapshot>(
-      stream: provider.transactionStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const Text("Error loading transactions");
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
+     Widget listViewWidget = StreamBuilder<QuerySnapshot>(
+       stream: provider.transactionStream,
+       builder: (context, snapshot) {
+         if (snapshot.hasError) {
+           return const Text("Error loading transactions");
+         }
+         if (!snapshot.hasData) {
+           return const Center(child: CircularProgressIndicator());
+         }
 
-        final allDocs = snapshot.data!.docs;
-        final filteredDocs = allDocs.where((doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final query = provider.searchQuery.trim().toLowerCase();
+         final allDocs = snapshot.data!.docs;
+         final filteredDocs = allDocs.where((doc) {
+           final data = doc.data() as Map<String, dynamic>;
+           final query = provider.searchQuery.trim().toLowerCase();
 
-          if (query.isEmpty) return true;
+           if (query.isEmpty) return true;
 
-          final name = data['name']?.toString().toLowerCase() ?? '';
-          final phone = data['phone']?.toString().toLowerCase() ?? '';
-          final amount = data['amount']?.toString().toLowerCase() ?? '';
-          final place = data['place']?.toString().toLowerCase() ?? '';
+           final name = data['name']?.toString().toLowerCase() ?? '';
+           final phone = data['phone']?.toString().toLowerCase() ?? '';
+           final amount = data['amount']?.toString().toLowerCase() ?? '';
+           final place = data['place']?.toString().toLowerCase() ?? '';
 
-          return name.contains(query) ||
-              phone.contains(query) ||
-              amount.contains(query) ||
-              place.contains(query);
-        }).toList();
 
-        if (filteredDocs.isEmpty) {
-          return const Center(child: Text("No transactions found."));
-        }
+           return name.contains(query) ||
+               phone.contains(query) ||
+               amount.contains(query) ||
+               place.contains(query);
+         }).toList();
 
-        return ListView.builder(
-          itemCount: filteredDocs.length,
-          shrinkWrap: true,
-          physics: isWide
-              ? const AlwaysScrollableScrollPhysics()
-              : const NeverScrollableScrollPhysics(),
-          itemBuilder: (context, index) {
-            final doc = filteredDocs[index];
-            final data = doc.data() as Map<String, dynamic>;
+         if (filteredDocs.isEmpty) {
+           return const Center(child: Text("No transactions found."));
+         }
 
-            final Timestamp? timeTimestamp = data['time'];
-            final Timestamp? lastEditedTimestamp = data['lastEdited'];
-            final DateTime? timeDate = timeTimestamp?.toDate();
-            final DateTime? lastEditedDate = lastEditedTimestamp?.toDate();
+         return ListView.builder(
+           itemCount: filteredDocs.length,
+           shrinkWrap: true, // allow in unbounded height
+           physics: isWide
+               ? const AlwaysScrollableScrollPhysics()
+               : const NeverScrollableScrollPhysics(),
+           itemBuilder: (context, index) {
+             final doc = filteredDocs[index];
+             final data = doc.data() as Map<String, dynamic>;
 
-            final noName = data['noName']?.toString().toLowerCase() == 'yes';
-            final donorName = noName ? 'അനുഭാവി' : data['name'] ?? 'Unknown';
-            final isBank = data['addedToBank'] == 'yes';
+             final Timestamp? timeTimestamp = data['time'];
+             final Timestamp? lastEditedTimestamp = data['lastEdited'];
+             final DateTime? timeDate = timeTimestamp?.toDate();
+             final DateTime? lastEditedDate = lastEditedTimestamp?.toDate();
+             String noNameStatus = data['noName']?.toString().toLowerCase() ?? '';
+             String donorName = noNameStatus == 'yes'?'അനുഭാവി':data['name'];
+             bool isBankPayment = data['addedToBank'] == 'yes';
+             final amount =
+                 int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+             return Card(
+               margin: const EdgeInsets.only(bottom: 8),
+               child: ListTile(
+                 title: Text(
+                   "$donorName - ₹${data['amount']}",
+                   style: const TextStyle(fontWeight: FontWeight.bold),
+                 ),
+                 subtitle: Column(
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+                     if ((data['place'] ?? '').toString().isNotEmpty)
+                       Text("Place: ${data['place']}"),
+                     if (timeDate != null)
+                       Text("Time: ${_formatDateTime(timeDate)}"),
+                     if (lastEditedDate != null)
+                       Text(
+                         "Edited: ${_formatDateTime(lastEditedDate)}",
+                         style: const TextStyle(color: Colors.orange),
+                       ),
+                     if (isBankPayment)
+                       Text(
+                         "Bank Payment",
+                         style: const TextStyle(color: Colors.orange),
+                       ),
+                   ],
+                 ),
+                 trailing: Row(
+                   mainAxisSize: MainAxisSize.min,
+                   children: [
+                     IconButton(
+                       icon: const Icon(Icons.receipt_long, color: Colors.green),
+                       onPressed: () {
 
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(
-                  "$donorName - ₹${data['amount']}",
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if ((data['place'] ?? '').toString().isNotEmpty)
-                      Text("Place: ${data['place']}"),
-                    if (timeDate != null)
-                      Text("Time: ${_formatDateTime(timeDate)}"),
-                    if (lastEditedDate != null)
-                      Text(
-                        "Edited: ${_formatDateTime(lastEditedDate)}",
-                        style: const TextStyle(color: Colors.orange),
-                      ),
-                    if (isBank)
-                      const Text(
-                        "Bank Payment",
-                        style: TextStyle(color: Colors.orange),
-                      ),
-                  ],
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.receipt_long, color: Colors.green),
-                      onPressed: () {
-                        final amount =
-                            int.tryParse(data['amount']?.toString() ?? '0') ??
-                            0;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ReceiptOverlay(name: donorName, amount: amount),
-                          ),
-                        );
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit, color: Colors.blue),
-                      onPressed: () => provider.editTransaction(doc),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () =>
-                          _confirmDelete(context, doc.id, provider),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
 
-    return Padding(
-      padding: const EdgeInsets.all(12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Transaction History',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              StreamBuilder<int>(
-                stream: provider.totalCombinedAmountStream,
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const SizedBox();
-                  return AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
-                    child: Text(
-                      'Total: ₹${_formatAmount(snapshot.data!)}',
-                      key: ValueKey(snapshot.data),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _searchController,
-            decoration: const InputDecoration(
-              labelText: 'Search by name, phone, amount or place',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
-            ),
-            onChanged: provider.setSearchQuery,
-          ),
-          const SizedBox(height: 10),
-          isWide ? Expanded(child: listViewWidget) : listViewWidget,
-        ],
-      ),
-    );
-  }
+                         Navigator.of(context).push(
+                           MaterialPageRoute(
+                             builder: (_) => ReceiptOverlay(
+                               name: donorName,
+                               amount: amount,
+                             ),
+                           ),
+                         );
+                       },
+                     ),
+                     IconButton(
+                       icon: const Icon(Icons.edit, color: Colors.blue),
+                       onPressed: () => provider.editTransaction(doc),
+                     ),
+                     IconButton(
+                       icon: const Icon(Icons.delete, color: Colors.red),
+                       onPressed: () => _confirmDelete(context, doc.id,amount, isBankPayment, provider),
+                     ),
+                   ],
+                 ),
+               ),
+             );
+           },
+         );
+       },
+     );
 
-  void _confirmDelete(
-    BuildContext context,
-    String id,
-    TransactionProvider provider,
-  ) {
+     return Padding(
+       padding: const EdgeInsets.all(12.0),
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.start,
+         children: [
+           Row(
+             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+             children: [
+               const Text(
+                 'Transaction History',
+                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+               ),
+               StreamBuilder<int>(
+                 stream: provider.totalCombinedAmountStream,
+                 builder: (context, snapshot) {
+                   if (!snapshot.hasData) {
+                     return const SizedBox();
+                   }
+                   return AnimatedSwitcher(
+                     duration: const Duration(milliseconds: 500),
+                     transitionBuilder: (child, animation) {
+                       return FadeTransition(opacity: animation, child: child);
+                     },
+                     child: Text(
+                       'Total: ₹${_formatAmount(snapshot.data!)}',
+                       key: ValueKey<int>(snapshot.data!),
+                       style: const TextStyle(
+                         fontWeight: FontWeight.bold,
+                         fontSize: 16,
+                       ),
+                     ),
+                   );
+                 },
+               ),
+             ],
+           ),
+           const SizedBox(height: 10),
+           TextField(
+             controller: _searchController,
+             decoration: const InputDecoration(
+               labelText: 'Search by name, phone, amount or place',
+               prefixIcon: Icon(Icons.search),
+               border: OutlineInputBorder(),
+             ),
+             onChanged: provider.setSearchQuery,
+           ),
+           const SizedBox(height: 10),
+           isWide
+               ? Expanded(child: listViewWidget) // safe in Row with bounded height
+               : listViewWidget, // no Expanded in unbounded SingleChildScrollView
+         ],
+       ),
+     );
+   }
+void _confirmDelete(
+      BuildContext context,
+      String id,
+      int amount,
+      bool isBankPayment,
+      TransactionProvider provider,
+      ) {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text("Delete Transaction"),
         content: const Text(
           "Are you sure you want to delete this transaction?",
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text("Cancel"),
           ),
           TextButton(
             onPressed: () {
-              provider.deleteTransaction(id);
-              Navigator.pop(context);
+              provider.deleteTransaction(id,amount,isBankPayment);
+              Navigator.pop(ctx);
             },
             child: const Text("Delete", style: TextStyle(color: Colors.red)),
           ),

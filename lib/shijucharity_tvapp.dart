@@ -248,20 +248,27 @@ class ShijuCharityTVPage extends StatelessWidget {
                                       final data =
                                           docs[index].data()
                                               as Map<String, dynamic>;
-                                      String noNameStatus = data['noName']?.toString().toLowerCase() ?? '';
-                                      String donorName = noNameStatus == 'yes'?'അനുഭാവി':data['name'];
-                                      bool isBankPayment = data['addedToBank'] == 'yes';
+                                      String noNameStatus =
+                                          data['noName']
+                                              ?.toString()
+                                              .toLowerCase() ??
+                                          '';
+                                      String donorName = noNameStatus == 'yes'
+                                          ? 'അനുഭാവി'
+                                          : data['name'];
+                                      bool isBankPayment =
+                                          data['addedToBank'] == 'yes';
                                       return Container(
                                         padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey[900],
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white10,
-                                          ),
-                                        ),
+                                        // decoration: BoxDecoration(
+                                        //   color: Colors.grey[900],
+                                        //   borderRadius: BorderRadius.circular(
+                                        //     8,
+                                        //   ),
+                                        //   border: Border.all(
+                                        //     color: Colors.white10,
+                                        //   ),
+                                        // ),
                                         child: Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceBetween,
@@ -275,7 +282,7 @@ class ShijuCharityTVPage extends StatelessWidget {
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                     fontWeight: FontWeight.bold,
-                                                    fontSize: 24,
+                                                    fontSize: 20,
                                                   ),
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -287,27 +294,29 @@ class ShijuCharityTVPage extends StatelessWidget {
                                                     fontSize: 20,
                                                   ),
                                                 ),
-                                                Text(
-                                                  data['phoneNumber'] ??
-                                                      'Anonymous',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 20,
+                                                // Text(
+                                                //   data['phoneNumber'] ??
+                                                //       'Anonymous',
+                                                //   style: const TextStyle(
+                                                //     color: Colors.white,
+                                                //     fontWeight: FontWeight.bold,
+                                                //     fontSize: 20,
+                                                //   ),
+                                                //   overflow:
+                                                //       TextOverflow.ellipsis,
+                                                // ),
+                                                if (isBankPayment)
+                                                  Text(
+                                                    'Bank Payment',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 25,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                                if(isBankPayment)
-                                                Text('Bank Payment',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 20,
-                                                  ),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
                                               ],
                                             ),
                                             Text(
@@ -398,14 +407,7 @@ class ShijuCharityTVPage extends StatelessWidget {
           const SizedBox(width: 20),
 
           // RIGHT: Logos
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset('assets/spine.png', height: screenHeight * 0.05),
-              const SizedBox(height: 12),
-              Image.asset('assets/neurobots.png', height: screenHeight * 0.05),
-            ],
-          ),
+          Image.asset('assets/newicon.png', height: 110),
         ],
       ),
     );
@@ -433,24 +435,26 @@ class ShijuCharityTVPage extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              // height: 120,
+              height: 110,
               decoration: BoxDecoration(
                 gradient: gradient,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(15),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Center(
                 child: Column(
                   children: [
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 15),
                     Container(
+                      width: 330,
+                      height: 55,
                       padding: const EdgeInsets.symmetric(
                         vertical: 12,
                         horizontal: 16,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -459,19 +463,19 @@ class ShijuCharityTVPage extends StatelessWidget {
                             '₹${_formatAmount(amount)}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 30,
+                              fontSize: 20,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 10),
                     Text(
                       title,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -480,11 +484,11 @@ class ShijuCharityTVPage extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: -5,
-              left: -5,
+              top: -2,
+              left: -2,
               child: CircleAvatar(
                 backgroundColor: Colors.white,
-                radius: 28,
+                radius: 20,
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: Image.asset(logoPath, height: 32, fit: BoxFit.contain),
