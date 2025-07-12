@@ -49,7 +49,7 @@ class BankBalanceProvider extends ChangeNotifier {
       await FirebaseFirestore.instance
           .collection(collectionName)
           .doc(documentName)
-          .set(updatedData);
+          .set(updatedData,SetOptions(merge: true));
 
       if (bank == 'federal') {
         federalController.clear();
@@ -155,40 +155,40 @@ class TransactionProvider extends ChangeNotifier {
         });
   }
   // ✅ FIXED: Now uses real-time streams for both bank balance and transactions
-  Stream<int> get totalCombinedAmountStream {
-    // Create streams for bank balance and pending transactions
-    final bankStream = FirebaseFirestore.instance
-        .collection('BANK BALANCE')
-        .doc('BANK BALANCE')
-        .snapshots();
-
-    final transactionStream = FirebaseFirestore.instance
-        .collection('transaction')
-        .where('status', isEqualTo: 'active')
-        .where('addedToBank', isEqualTo: 'no')
-        .snapshots();
-
-    // Combine both streams to get real-time updates
-    return Rx.combineLatest2<DocumentSnapshot, QuerySnapshot, int>(
-      bankStream,
-      transactionStream,
-          (bankDoc, txnSnapshot) {
-        // Calculate bank balances
-        final bankData = bankDoc.data() as Map<String, dynamic>? ?? {};
-        final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
-        final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
-
-        // Calculate pending transactions
-        int pending = txnSnapshot.docs.fold(0, (sum, doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
-          return sum + amount;
-        });
-
-        return federal + baroda + pending;
-      },
-    );
-  }
+  // Stream<int> get totalCombinedAmountStream {
+  //   // Create streams for bank balance and pending transactions
+  //   final bankStream = FirebaseFirestore.instance
+  //       .collection('BANK BALANCE')
+  //       .doc('BANK BALANCE')
+  //       .snapshots();
+  //
+  //   final transactionStream = FirebaseFirestore.instance
+  //       .collection('transaction')
+  //       .where('status', isEqualTo: 'active')
+  //       .where('addedToBank', isEqualTo: 'no')
+  //       .snapshots();
+  //
+  //   // Combine both streams to get real-time updates
+  //   return Rx.combineLatest2<DocumentSnapshot, QuerySnapshot, int>(
+  //     bankStream,
+  //     transactionStream,
+  //         (bankDoc, txnSnapshot) {
+  //       // Calculate bank balances
+  //       final bankData = bankDoc.data() as Map<String, dynamic>? ?? {};
+  //       final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
+  //       final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
+  //
+  //       // Calculate pending transactions
+  //       int pending = txnSnapshot.docs.fold(0, (sum, doc) {
+  //         final data = doc.data() as Map<String, dynamic>;
+  //         final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+  //         return sum + amount;
+  //       });
+  //
+  //       return federal + baroda + pending;
+  //     },
+  //   );
+  // }
   // Stream<int> get totalCombinedAmountStream async* {
   //   final bankStream = FirebaseFirestore.instance
   //       .collection('BANK BALANCE')
@@ -215,6 +215,24 @@ class TransactionProvider extends ChangeNotifier {
   //     yield federal + baroda + pending;
   //   }
   // }
+
+  Stream<int> get totalCombinedAmountStream {
+    final bankStream = FirebaseFirestore.instance
+        .collection('BANK BALANCE')
+        .doc('BANK BALANCE')
+        .snapshots();
+
+    return bankStream.map((bankDoc) {
+      final bankData = bankDoc.data() ?? {};
+
+      final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
+      final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
+      final total = int.tryParse(bankData['TOTAL']?.toString() ?? '0') ?? 0;
+
+      return federal + baroda + total;
+    });
+  }
+
 
   Stream<QuerySnapshot> get transactionStream => FirebaseFirestore.instance
       .collection('transaction')
@@ -253,17 +271,38 @@ class TransactionProvider extends ChangeNotifier {
     };
 
     final ref = FirebaseFirestore.instance.collection('transaction');
+    final totalRef = FirebaseFirestore.instance.collection('BANK BALANCE');
 
     try {
       if (editingId == null) {
         await ref.doc(docId).set(data);
+        if(!isAddedToBank) {
+          await totalRef.doc('BANK BALANCE')
+            .set({"TOTAL":FieldValue.increment(amount)},SetOptions(merge: true));
+        }
       } else {
+        int addableAmount = amount - previousAmount;
+
         data['lastEdited'] = Timestamp.fromDate(now);
         await ref.doc(editingId!).update(data);
+        if(!isAddedPreviously){
+          if(!isAddedToBank) {
+            await totalRef.doc('BANK BALANCE')
+                .set({"TOTAL":FieldValue.increment(addableAmount)},SetOptions(merge: true));
+          }else{
+            await totalRef.doc('BANK BALANCE')
+                .set({"TOTAL":FieldValue.increment(-previousAmount)},SetOptions(merge: true));
+          }
+        }else{
+          if(!isAddedToBank) {
+            await totalRef.doc('BANK BALANCE')
+                .set({"TOTAL":FieldValue.increment(amount)},SetOptions(merge: true));
+          }
+        }
         editingId = null;
       }
 
-      updateLatestReceipt(name, amount);
+      // updateLatestReceipt(name, amount);
       clearForm();
       return true;
     } catch (e) {
@@ -272,9 +311,13 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
+  int previousAmount = 0;
+  bool isAddedPreviously = false;
+
   void editTransaction(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     bool isAddedToBank = (data['addedToBank'] == 'yes');
+    isAddedPreviously = isAddedToBank;
     String bankName = data['bankName'] ;
     String noNameStatus = data['noName'] ?? '';
     if(isAddedToBank){
@@ -290,6 +333,8 @@ class TransactionProvider extends ChangeNotifier {
     placeController.text = data['place'] ?? '';
     amountController.text = data['amount']?.toString() ?? '';
     phoneController.text = data['phoneNumber'] ?? '';
+    previousAmount = int.tryParse(amountController.text) ?? 0;
+
     // addedToBank = (data['addedToBank'] == 'yes');
     // _selectedBankName = data['bankName'];
     notifyListeners();
@@ -304,16 +349,24 @@ class TransactionProvider extends ChangeNotifier {
     bobToggle = false;
     fedToggle = false;
     isNoName = false;
+    isAddedPreviously = false;
+    previousAmount = 0;
     _selectedBankName = null;
     editingId = null;
     notifyListeners();
   }
 
-  Future<bool> deleteTransaction(String id) async {
+  Future<bool> deleteTransaction(String id, int amount, bool isBankPayment) async {
     try {
-      await FirebaseFirestore.instance.collection('transaction').doc(id).update(
+      final ref = FirebaseFirestore.instance.collection('transaction');
+      final totalRef = FirebaseFirestore.instance.collection('BANK BALANCE');
+      await ref.doc(id).update(
         {'status': 'deleted'},
       );
+      if(!isBankPayment) {
+        await totalRef.doc('BANK BALANCE')
+          .set({"TOTAL":FieldValue.increment(-amount)},SetOptions(merge: true));
+      }
       return true;
     } catch (e) {
       debugPrint("❌ Error deleting transaction: $e");

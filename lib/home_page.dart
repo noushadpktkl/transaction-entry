@@ -659,7 +659,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
           ),
           TextButton(
             onPressed: () async {
-              final success = await provider.deleteTransaction(id);
+              final success = await provider.deleteTransaction(id,0,true);
               Navigator.pop(ctx);
               if (success) {
                 ScaffoldMessenger.of(context).showSnackBar(

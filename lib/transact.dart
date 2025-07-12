@@ -435,6 +435,8 @@ class TransactionScreen2 extends StatelessWidget {
              String noNameStatus = data['noName']?.toString().toLowerCase() ?? '';
              String donorName = noNameStatus == 'yes'?'അനുഭാവി':data['name'];
              bool isBankPayment = data['addedToBank'] == 'yes';
+             final amount =
+                 int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
              return Card(
                margin: const EdgeInsets.only(bottom: 8),
                child: ListTile(
@@ -468,8 +470,7 @@ class TransactionScreen2 extends StatelessWidget {
                        icon: const Icon(Icons.receipt_long, color: Colors.green),
                        onPressed: () {
 
-                         final amount =
-                             int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+
                          Navigator.of(context).push(
                            MaterialPageRoute(
                              builder: (_) => ReceiptOverlay(
@@ -486,7 +487,7 @@ class TransactionScreen2 extends StatelessWidget {
                      ),
                      IconButton(
                        icon: const Icon(Icons.delete, color: Colors.red),
-                       onPressed: () => _confirmDelete(context, doc.id, provider),
+                       onPressed: () => _confirmDelete(context, doc.id,amount, isBankPayment, provider),
                      ),
                    ],
                  ),
@@ -567,6 +568,8 @@ class TransactionScreen2 extends StatelessWidget {
   void _confirmDelete(
       BuildContext context,
       String id,
+      int amount,
+      bool isBankPayment,
       TransactionProvider provider,
       ) {
     showDialog(
@@ -583,7 +586,7 @@ class TransactionScreen2 extends StatelessWidget {
           ),
           TextButton(
             onPressed: () {
-              provider.deleteTransaction(id);
+              provider.deleteTransaction(id,amount,isBankPayment);
               Navigator.pop(ctx);
             },
             child: const Text("Delete", style: TextStyle(color: Colors.red)),
