@@ -360,6 +360,8 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+
+
   Future<bool> deleteTransaction(String id, int amount, bool isBankPayment) async {
     try {
       final ref = FirebaseFirestore.instance.collection('transaction');
