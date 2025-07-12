@@ -404,186 +404,190 @@ class TransactionScreen2 extends StatelessWidget {
     );
   }
 
-Widget _buildTransactionHistorySection(
-       BuildContext context,
-       TransactionProvider provider,
-       ) {
-     final isWide = MediaQuery.of(context).size.width > 700;
+  Widget _buildTransactionHistorySection(
+    BuildContext context,
+    TransactionProvider provider,
+  ) {
+    final isWide = MediaQuery.of(context).size.width > 700;
 
-     Widget listViewWidget = StreamBuilder<QuerySnapshot>(
-       stream: provider.transactionStream,
-       builder: (context, snapshot) {
-         if (snapshot.hasError) {
-           return const Text("Error loading transactions");
-         }
-         if (!snapshot.hasData) {
-           return const Center(child: CircularProgressIndicator());
-         }
+    Widget listViewWidget = StreamBuilder<QuerySnapshot>(
+      stream: provider.transactionStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text("Error loading transactions");
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-         final allDocs = snapshot.data!.docs;
-         final filteredDocs = allDocs.where((doc) {
-           final data = doc.data() as Map<String, dynamic>;
-           final query = provider.searchQuery.trim().toLowerCase();
+        final allDocs = snapshot.data!.docs;
+        final filteredDocs = allDocs.where((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final query = provider.searchQuery.trim().toLowerCase();
 
-           if (query.isEmpty) return true;
+          if (query.isEmpty) return true;
 
-           final name = data['name']?.toString().toLowerCase() ?? '';
-           final phone = data['phone']?.toString().toLowerCase() ?? '';
-           final amount = data['amount']?.toString().toLowerCase() ?? '';
-           final place = data['place']?.toString().toLowerCase() ?? '';
+          final name = data['name']?.toString().toLowerCase() ?? '';
+          final phone = data['phone']?.toString().toLowerCase() ?? '';
+          final amount = data['amount']?.toString().toLowerCase() ?? '';
+          final place = data['place']?.toString().toLowerCase() ?? '';
 
+          return name.contains(query) ||
+              phone.contains(query) ||
+              amount.contains(query) ||
+              place.contains(query);
+        }).toList();
 
-           return name.contains(query) ||
-               phone.contains(query) ||
-               amount.contains(query) ||
-               place.contains(query);
-         }).toList();
+        if (filteredDocs.isEmpty) {
+          return const Center(child: Text("No transactions found."));
+        }
 
-         if (filteredDocs.isEmpty) {
-           return const Center(child: Text("No transactions found."));
-         }
+        return ListView.builder(
+          itemCount: filteredDocs.length,
+          shrinkWrap: true, // allow in unbounded height
+          physics: isWide
+              ? const AlwaysScrollableScrollPhysics()
+              : const NeverScrollableScrollPhysics(),
+          itemBuilder: (context, index) {
+            final doc = filteredDocs[index];
+            final data = doc.data() as Map<String, dynamic>;
 
-         return ListView.builder(
-           itemCount: filteredDocs.length,
-           shrinkWrap: true, // allow in unbounded height
-           physics: isWide
-               ? const AlwaysScrollableScrollPhysics()
-               : const NeverScrollableScrollPhysics(),
-           itemBuilder: (context, index) {
-             final doc = filteredDocs[index];
-             final data = doc.data() as Map<String, dynamic>;
+            final Timestamp? timeTimestamp = data['time'];
+            final Timestamp? lastEditedTimestamp = data['lastEdited'];
+            final DateTime? timeDate = timeTimestamp?.toDate();
+            final DateTime? lastEditedDate = lastEditedTimestamp?.toDate();
+            String noNameStatus =
+                data['noName']?.toString().toLowerCase() ?? '';
+            String donorName = noNameStatus == 'yes' ? 'അനുഭാവി' : data['name'];
+            bool isBankPayment = data['addedToBank'] == 'yes';
+            final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(
+                  "$donorName - ₹${data['amount']}",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if ((data['place'] ?? '').toString().isNotEmpty)
+                      Text("Place: ${data['place']}"),
+                    if (timeDate != null)
+                      Text("Time: ${_formatDateTime(timeDate)}"),
+                    if (lastEditedDate != null)
+                      Text(
+                        "Edited: ${_formatDateTime(lastEditedDate)}",
+                        style: const TextStyle(color: Colors.orange),
+                      ),
+                    if (isBankPayment)
+                      Text(
+                        "Bank Payment",
+                        style: const TextStyle(color: Colors.orange),
+                      ),
+                  ],
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.receipt_long, color: Colors.green),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ReceiptOverlay(name: donorName, amount: amount),
+                          ),
+                        );
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.edit, color: Colors.blue),
+                      onPressed: () => provider.editTransaction(doc),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () => _confirmDelete(
+                        context,
+                        doc.id,
+                        amount,
+                        isBankPayment,
+                        provider,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
 
-             final Timestamp? timeTimestamp = data['time'];
-             final Timestamp? lastEditedTimestamp = data['lastEdited'];
-             final DateTime? timeDate = timeTimestamp?.toDate();
-             final DateTime? lastEditedDate = lastEditedTimestamp?.toDate();
-             String noNameStatus = data['noName']?.toString().toLowerCase() ?? '';
-             String donorName = noNameStatus == 'yes'?'അനുഭാവി':data['name'];
-             bool isBankPayment = data['addedToBank'] == 'yes';
-             final amount =
-                 int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
-             return Card(
-               margin: const EdgeInsets.only(bottom: 8),
-               child: ListTile(
-                 title: Text(
-                   "$donorName - ₹${data['amount']}",
-                   style: const TextStyle(fontWeight: FontWeight.bold),
-                 ),
-                 subtitle: Column(
-                   crossAxisAlignment: CrossAxisAlignment.start,
-                   children: [
-                     if ((data['place'] ?? '').toString().isNotEmpty)
-                       Text("Place: ${data['place']}"),
-                     if (timeDate != null)
-                       Text("Time: ${_formatDateTime(timeDate)}"),
-                     if (lastEditedDate != null)
-                       Text(
-                         "Edited: ${_formatDateTime(lastEditedDate)}",
-                         style: const TextStyle(color: Colors.orange),
-                       ),
-                     if (isBankPayment)
-                       Text(
-                         "Bank Payment",
-                         style: const TextStyle(color: Colors.orange),
-                       ),
-                   ],
-                 ),
-                 trailing: Row(
-                   mainAxisSize: MainAxisSize.min,
-                   children: [
-                     IconButton(
-                       icon: const Icon(Icons.receipt_long, color: Colors.green),
-                       onPressed: () {
+    return Padding(
+      padding: const EdgeInsets.all(12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Transaction History',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              StreamBuilder<int>(
+                stream: provider.totalCombinedAmountStream,
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const SizedBox();
+                  }
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 500),
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                    child: Text(
+                      'Total: ₹${_formatAmount(snapshot.data!)}',
+                      key: ValueKey<int>(snapshot.data!),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _searchController,
+            decoration: const InputDecoration(
+              labelText: 'Search by name, phone, amount or place',
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder(),
+            ),
+            onChanged: provider.setSearchQuery,
+          ),
+          const SizedBox(height: 10),
+          isWide
+              ? Expanded(
+                  child: listViewWidget,
+                ) // safe in Row with bounded height
+              : listViewWidget, // no Expanded in unbounded SingleChildScrollView
+        ],
+      ),
+    );
+  }
 
-
-                         Navigator.of(context).push(
-                           MaterialPageRoute(
-                             builder: (_) => ReceiptOverlay(
-                               name: donorName,
-                               amount: amount,
-                             ),
-                           ),
-                         );
-                       },
-                     ),
-                     IconButton(
-                       icon: const Icon(Icons.edit, color: Colors.blue),
-                       onPressed: () => provider.editTransaction(doc),
-                     ),
-                     IconButton(
-                       icon: const Icon(Icons.delete, color: Colors.red),
-                       onPressed: () => _confirmDelete(context, doc.id,amount, isBankPayment, provider),
-                     ),
-                   ],
-                 ),
-               ),
-             );
-           },
-         );
-       },
-     );
-
-     return Padding(
-       padding: const EdgeInsets.all(12.0),
-       child: Column(
-         crossAxisAlignment: CrossAxisAlignment.start,
-         children: [
-           Row(
-             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-             children: [
-               const Text(
-                 'Transaction History',
-                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-               ),
-               StreamBuilder<int>(
-                 stream: provider.totalCombinedAmountStream,
-                 builder: (context, snapshot) {
-                   if (!snapshot.hasData) {
-                     return const SizedBox();
-                   }
-                   return AnimatedSwitcher(
-                     duration: const Duration(milliseconds: 500),
-                     transitionBuilder: (child, animation) {
-                       return FadeTransition(opacity: animation, child: child);
-                     },
-                     child: Text(
-                       'Total: ₹${_formatAmount(snapshot.data!)}',
-                       key: ValueKey<int>(snapshot.data!),
-                       style: const TextStyle(
-                         fontWeight: FontWeight.bold,
-                         fontSize: 16,
-                       ),
-                     ),
-                   );
-                 },
-               ),
-             ],
-           ),
-           const SizedBox(height: 10),
-           TextField(
-             controller: _searchController,
-             decoration: const InputDecoration(
-               labelText: 'Search by name, phone, amount or place',
-               prefixIcon: Icon(Icons.search),
-               border: OutlineInputBorder(),
-             ),
-             onChanged: provider.setSearchQuery,
-           ),
-           const SizedBox(height: 10),
-           isWide
-               ? Expanded(child: listViewWidget) // safe in Row with bounded height
-               : listViewWidget, // no Expanded in unbounded SingleChildScrollView
-         ],
-       ),
-     );
-   }
-void _confirmDelete(
-      BuildContext context,
-      String id,
-      int amount,
-      bool isBankPayment,
-      TransactionProvider provider,
-      ) {
+  void _confirmDelete(
+    BuildContext context,
+    String id,
+    int amount,
+    bool isBankPayment,
+    TransactionProvider provider,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -598,7 +602,7 @@ void _confirmDelete(
           ),
           TextButton(
             onPressed: () {
-              provider.deleteTransaction(id,amount,isBankPayment);
+              provider.deleteTransaction(id, amount, isBankPayment);
               Navigator.pop(ctx);
             },
             child: const Text("Delete", style: TextStyle(color: Colors.red)),
@@ -622,118 +626,245 @@ void _confirmDelete(
 
   Future<void> _downloadExcel(BuildContext context) async {
     try {
-      // 🔐 Request permissions for Android only
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 20),
+              Text("Generating Excel file..."),
+            ],
+          ),
+        ),
+      );
+
+      // Request storage permissions for Android
       if (!kIsWeb && Platform.isAndroid) {
-        print("🔄 Requesting storage permissions...");
+        PermissionStatus storageStatus;
 
-        final manageStorageStatus = await Permission.manageExternalStorage
-            .request();
-        final legacyStorageStatus = await Permission.storage.request();
+        if (await Permission.manageExternalStorage.isGranted) {
+          storageStatus = PermissionStatus.granted;
+        } else {
+          storageStatus = await Permission.storage.request();
+          if (storageStatus.isDenied) {
+            storageStatus = await Permission.manageExternalStorage.request();
+          }
+        }
 
-        if (!manageStorageStatus.isGranted && !legacyStorageStatus.isGranted) {
-          print("❌ Storage permission denied.");
+        if (!storageStatus.isGranted) {
+          Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Storage permission is required')),
+            const SnackBar(
+              content: Text(
+                'Storage permission is required to download Excel file',
+              ),
+              backgroundColor: Colors.red,
+            ),
           );
           return;
         }
       }
 
-      print("📥 Fetching Firestore data...");
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection('transactions')
-          .get();
+      QuerySnapshot querySnapshot;
+      try {
+        querySnapshot = await FirebaseFirestore.instance
+            .collection('transaction')
+            .orderBy('time', descending: true)
+            .get();
+      } catch (e) {
+        querySnapshot = await FirebaseFirestore.instance
+            .collection('transaction')
+            .get();
+      }
+
       final docs = querySnapshot.docs;
 
-      print("📊 Total transactions: ${docs.length}");
       if (docs.isEmpty) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('No transactions found')));
+        // ignore: use_build_context_synchronously
+        Navigator.pop(context);
+        // ignore: use_build_context_synchronously
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No transactions found to export'),
+            backgroundColor: Colors.orange,
+          ),
+        );
         return;
       }
 
-      print("📄 Creating Excel...");
       final excel = Excel.createExcel();
       final Sheet sheet = excel['Transaction History'];
+      if (excel.sheets.containsKey('Sheet1')) {
+        excel.delete('Sheet1');
+      }
 
-      // Add header row
-      sheet.appendRow([
-        TextCellValue('Name'),
-        TextCellValue('Phone'),
-        TextCellValue('Place'),
-        TextCellValue('Amount'),
-        TextCellValue('Added To Bank'),
-        TextCellValue('Bank Name'),
-        TextCellValue('Time'),
-      ]);
-      print("🧾 Header added");
+      final headerStyle = CellStyle(
+        bold: true,
+        backgroundColorHex: ExcelColor.blue,
+        fontColorHex: ExcelColor.white,
+      );
 
-      for (final doc in docs) {
-        final data = doc.data();
+      final headers = [
+        'Serial No.',
+        'Name',
+        'Phone',
+        'Place',
+        'Amount (₹)',
+        'Added To Bank',
+        'Bank Name',
+        'Date & Time',
+        'Last Edited',
+      ];
 
-        final name = data['name']?.toString() ?? '';
+      for (int i = 0; i < headers.length; i++) {
+        final cell = sheet.cell(
+          CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0),
+        );
+        cell.value = TextCellValue(headers[i]);
+        cell.cellStyle = headerStyle;
+      }
+
+      int rowCount = 0;
+      for (int index = 0; index < docs.length; index++) {
+        final doc = docs[index];
+        final data = doc.data() as Map<String, dynamic>;
+
+        final isNoName = data['noName']?.toString().toLowerCase() == 'yes';
+        final name = isNoName ? 'അനുഭാവി' : (data['name']?.toString() ?? '');
         final phone = data['phone']?.toString() ?? '';
         final place = data['place']?.toString() ?? '';
         final amount = data['amount']?.toString() ?? '';
-        final addedToBank = data['addedToBank']?.toString() ?? '';
+        final addedToBank = data['addedToBank']?.toString() ?? 'No';
         final bankName = data['bankName']?.toString() ?? '';
-        final time = (data['time'] is Timestamp)
-            ? (data['time'] as Timestamp).toDate().toString()
-            : data['time']?.toString() ?? '';
 
-        print("🟢 Transaction: $name - $amount");
+        String formattedTime = '';
+        if (data['time'] != null && data['time'] is Timestamp) {
+          final dateTime = (data['time'] as Timestamp).toDate();
+          formattedTime = _formatDateTime(dateTime);
+        }
 
-        sheet.appendRow([
-          TextCellValue(name),
-          TextCellValue(phone),
-          TextCellValue(place),
-          TextCellValue(amount),
-          TextCellValue(addedToBank),
-          TextCellValue(bankName),
-          TextCellValue(time),
-        ]);
+        String formattedLastEdited = '';
+        if (data['lastEdited'] != null && data['lastEdited'] is Timestamp) {
+          final dateTime = (data['lastEdited'] as Timestamp).toDate();
+          formattedLastEdited = _formatDateTime(dateTime);
+        }
+
+        final rowData = [
+          (index + 1).toString(),
+          name,
+          phone,
+          place,
+          amount,
+          addedToBank,
+          bankName,
+          formattedTime,
+          formattedLastEdited,
+        ];
+
+        for (int i = 0; i < rowData.length; i++) {
+          final cell = sheet.cell(
+            CellIndex.indexByColumnRow(columnIndex: i, rowIndex: rowCount + 1),
+          );
+          cell.value = TextCellValue(rowData[i]);
+        }
+
+        rowCount++;
       }
+
+      final totalAmount = docs.fold<int>(0, (sum, doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+        return sum + amount;
+      });
+
+      final totalRowIndex = rowCount + 2;
+      sheet
+          .cell(
+            CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: totalRowIndex),
+          )
+          .value = TextCellValue(
+        'TOTAL:',
+      );
+      sheet
+          .cell(
+            CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: totalRowIndex),
+          )
+          .value = TextCellValue(
+        totalAmount.toString(),
+      );
+
+      final totalStyle = CellStyle(
+        bold: true,
+        backgroundColorHex: ExcelColor.green,
+      );
+      sheet
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: 3,
+                  rowIndex: totalRowIndex,
+                ),
+              )
+              .cellStyle =
+          totalStyle;
+      sheet
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: 4,
+                  rowIndex: totalRowIndex,
+                ),
+              )
+              .cellStyle =
+          totalStyle;
 
       final bytes = excel.encode();
       if (bytes == null) throw Exception("❌ Excel encoding failed");
 
-      final filename = 'Transaction_History.xlsx';
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final filename = 'Transaction_History_$timestamp.xlsx';
 
-      if (kIsWeb) {
-        // 🌐 Download for web
-        final blob = html.Blob([
-          Uint8List.fromList(bytes),
-        ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        final url = html.Url.createObjectUrlFromBlob(blob);
-        final anchor = html.AnchorElement(href: url)
-          ..setAttribute('download', filename)
-          ..click();
-        html.Url.revokeObjectUrl(url);
+      // ignore: use_build_context_synchronously
+      Navigator.pop(context);
 
-        print("✅ Excel downloaded in browser");
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Excel downloaded (Web)')));
-      } else {
-        // 📱 Save file on Android/iOS
-        final downloadsDir = Directory('/storage/emulated/0/Download');
-        if (!await downloadsDir.exists())
-          await downloadsDir.create(recursive: true);
-        final file = File('${downloadsDir.path}/$filename');
-        await file.writeAsBytes(bytes, flush: true);
-
-        print('✅ Excel saved at: ${file.path}');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Excel saved at: ${file.path}')));
+      final downloadsDir = Directory('/storage/emulated/0/Download');
+      if (!await downloadsDir.exists()) {
+        await downloadsDir.create(recursive: true);
       }
+
+      final filePath = '${downloadsDir.path}/$filename';
+      final file = File(filePath);
+      await file.writeAsBytes(bytes, flush: true);
+
+      if (Platform.isAndroid) {
+        try {
+          await MediaScanner.loadMedia(path: file.path);
+        } catch (e) {
+          print('⚠️ MediaScanner failed: $e');
+        }
+      }
+
+      // ignore: use_build_context_synchronously
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Excel saved to Downloads: $filename'),
+          backgroundColor: Colors.green,
+        ),
+      );
     } catch (e, st) {
-      print('❌ Error downloading Excel: $e');
-      print(st);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      try {
+        // ignore: use_build_context_synchronously
+        Navigator.pop(context);
+      } catch (_) {}
+
+      // ignore: use_build_context_synchronously
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to export Excel: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 }
