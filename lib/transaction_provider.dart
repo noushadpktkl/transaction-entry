@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:rxdart/rxdart.dart';
 
 class BankBalanceProvider extends ChangeNotifier {
   final federalController = TextEditingController();
@@ -79,6 +80,9 @@ class TransactionProvider extends ChangeNotifier {
   final phoneController = TextEditingController();
 
   bool addedToBank = false;
+  bool fedToggle = false;
+  bool isNoName = false;
+  bool bobToggle = false;
   String? editingId;
   int limit = 25;
 
@@ -94,19 +98,37 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // void setSearchQuery(String val) {
+  //   _searchQuery = val.toLowerCase();
+  //   notifyListeners();
+  // }
+
   void setSearchQuery(String val) {
-    _searchQuery = val.toLowerCase();
-    notifyListeners();
+    final newVal = val.toLowerCase();
+    if (_searchQuery != newVal) {
+      _searchQuery = newVal;
+      notifyListeners();
+    }
   }
+  String get searchQuery => _searchQuery;
 
   void setAddedToBank(bool val) {
     addedToBank = val;
     notifyListeners();
   }
+  void toggleFED(bool? value) {
+    fedToggle = value ?? false;
+    bobToggle = false;
+    notifyListeners();
+  }
+  void toggleNoName(bool? value) {
+    isNoName = value ?? false;
+    notifyListeners();
+  }
 
-  /// ✅ Added toggle method
-  void toggleAddedToBank(bool? val) {
-    addedToBank = !addedToBank;
+  void toggleBOB(bool? value) {
+    bobToggle = value ?? false;
+    fedToggle = false;
     notifyListeners();
   }
 
@@ -132,33 +154,67 @@ class TransactionProvider extends ChangeNotifier {
           }).toList();
         });
   }
-
-  Stream<int> get totalCombinedAmountStream async* {
+  // ✅ FIXED: Now uses real-time streams for both bank balance and transactions
+  Stream<int> get totalCombinedAmountStream {
+    // Create streams for bank balance and pending transactions
     final bankStream = FirebaseFirestore.instance
         .collection('BANK BALANCE')
         .doc('BANK BALANCE')
         .snapshots();
 
-    await for (final bankDoc in bankStream) {
-      final bankData = bankDoc.data() ?? {};
-      final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
-      final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
+    final transactionStream = FirebaseFirestore.instance
+        .collection('transaction')
+        .where('status', isEqualTo: 'active')
+        .where('addedToBank', isEqualTo: 'no')
+        .snapshots();
 
-      final txnSnap = await FirebaseFirestore.instance
-          .collection('transaction')
-          .where('status', isEqualTo: 'active')
-          .get();
+    // Combine both streams to get real-time updates
+    return Rx.combineLatest2<DocumentSnapshot, QuerySnapshot, int>(
+      bankStream,
+      transactionStream,
+          (bankDoc, txnSnapshot) {
+        // Calculate bank balances
+        final bankData = bankDoc.data() as Map<String, dynamic>? ?? {};
+        final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
+        final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
 
-      int pending = txnSnap.docs.fold(0, (sum, doc) {
-        final data = doc.data();
-        final added = data['addedToBank']?.toString().toLowerCase() == 'no';
-        final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
-        return added ? sum + amount : sum;
-      });
+        // Calculate pending transactions
+        int pending = txnSnapshot.docs.fold(0, (sum, doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+          return sum + amount;
+        });
 
-      yield federal + baroda + pending;
-    }
+        return federal + baroda + pending;
+      },
+    );
   }
+  // Stream<int> get totalCombinedAmountStream async* {
+  //   final bankStream = FirebaseFirestore.instance
+  //       .collection('BANK BALANCE')
+  //       .doc('BANK BALANCE')
+  //       .snapshots();
+  //
+  //   await for (final bankDoc in bankStream) {
+  //     final bankData = bankDoc.data() ?? {};
+  //     final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
+  //     final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
+  //
+  //     final txnSnap = await FirebaseFirestore.instance
+  //         .collection('transaction')
+  //         .where('status', isEqualTo: 'active')
+  //         .where('addedToBank', isEqualTo: 'no')
+  //         .get();
+  //
+  //     int pending = txnSnap.docs.fold(0, (sum, doc) {
+  //       final data = doc.data();
+  //       final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
+  //       return  sum + amount ;
+  //     });
+  //
+  //     yield federal + baroda + pending;
+  //   }
+  // }
 
   Stream<QuerySnapshot> get transactionStream => FirebaseFirestore.instance
       .collection('transaction')
@@ -181,14 +237,17 @@ class TransactionProvider extends ChangeNotifier {
     final phoneNumber = phoneController.text.trim();
     final now = DateTime.now();
     final docId = now.millisecondsSinceEpoch.toString();
+    bool isAddedToBank = fedToggle || bobToggle;
+    String bankName = fedToggle ? "FEDERAL BANK" : "BANK OF BARODA" ;
 
     final data = {
       'name': name,
+      'noName': isNoName?'yes':'no',
       'place': place,
       'amount': amount,
       'phoneNumber': phoneNumber,
-      'addedToBank': addedToBank ? 'yes' : 'no',
-      'bankName': addedToBank ? _selectedBankName : null,
+      'addedToBank': isAddedToBank ? 'yes' : 'no',
+      'bankName': isAddedToBank ? bankName : "",
       'status': 'active',
       'time': Timestamp.fromDate(now),
     };
@@ -215,13 +274,24 @@ class TransactionProvider extends ChangeNotifier {
 
   void editTransaction(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    bool isAddedToBank = (data['addedToBank'] == 'yes');
+    String bankName = data['bankName'] ;
+    String noNameStatus = data['noName'] ?? '';
+    if(isAddedToBank){
+      fedToggle = bankName == "FEDERAL BANK";
+      bobToggle = bankName == "BANK OF BARODA";
+    }else{
+      bobToggle = false;
+      fedToggle = false;
+    }
     editingId = doc.id;
+    isNoName = noNameStatus == 'yes';
     nameController.text = data['name'] ?? '';
     placeController.text = data['place'] ?? '';
     amountController.text = data['amount']?.toString() ?? '';
     phoneController.text = data['phoneNumber'] ?? '';
-    addedToBank = (data['addedToBank'] == 'yes');
-    _selectedBankName = data['bankName'];
+    // addedToBank = (data['addedToBank'] == 'yes');
+    // _selectedBankName = data['bankName'];
     notifyListeners();
   }
 
@@ -231,6 +301,9 @@ class TransactionProvider extends ChangeNotifier {
     amountController.clear();
     phoneController.clear();
     addedToBank = false;
+    bobToggle = false;
+    fedToggle = false;
+    isNoName = false;
     _selectedBankName = null;
     editingId = null;
     notifyListeners();

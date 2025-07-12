@@ -248,6 +248,9 @@ class ShijuCharityTVPage extends StatelessWidget {
                                       final data =
                                           docs[index].data()
                                               as Map<String, dynamic>;
+                                      String noNameStatus = data['noName']?.toString().toLowerCase() ?? '';
+                                      String donorName = noNameStatus == 'yes'?'അനുഭാവി':data['name'];
+                                      bool isBankPayment = data['addedToBank'] == 'yes';
                                       return Container(
                                         padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
@@ -268,7 +271,7 @@ class ShijuCharityTVPage extends StatelessWidget {
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  data['name'] ?? 'Anonymous',
+                                                  donorName,
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                     fontWeight: FontWeight.bold,
@@ -287,6 +290,16 @@ class ShijuCharityTVPage extends StatelessWidget {
                                                 Text(
                                                   data['phoneNumber'] ??
                                                       'Anonymous',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 20,
+                                                  ),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                if(isBankPayment)
+                                                Text('Bank Payment',
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                     fontWeight: FontWeight.bold,

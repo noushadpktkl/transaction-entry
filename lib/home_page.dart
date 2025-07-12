@@ -22,6 +22,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
         "${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}";
   }
 
+
   @override
   Widget build(BuildContext context) {
     final transactionProvider = Provider.of<TransactionProvider>(context);
@@ -147,17 +148,17 @@ class _TransactionScreenState extends State<TransactionScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: CheckboxListTile(
-                            value: provider.addedToBank,
-                            onChanged: (val) => provider.toggleAddedToBank(val),
-                            title: const Text("Add to Bank"),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                          ),
-                        ),
+                        // Expanded(
+                        // //   flex: 2,
+                        // //   child: CheckboxListTile(
+                        // //     value: provider.addedToBank,
+                        // //     onChanged: (val) => provider.toggleAddedToBank(val),
+                        // //     title: const Text("Add to Bank"),
+                        // //     controlAffinity: ListTileControlAffinity.leading,
+                        // //     contentPadding: EdgeInsets.zero,
+                        // //     dense: true,
+                        // //   ),
+                        // // ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -166,14 +167,14 @@ class _TransactionScreenState extends State<TransactionScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           final success = await provider.submitForm(_formKey);
-                          if (success && context.mounted) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ReceiptOverlay(),
-                              ),
-                            );
-                          }
+                          // if (success && context.mounted) {
+                          //   Navigator.push(
+                          //     context,
+                          //     MaterialPageRoute(
+                          //       builder: (_) => ReceiptOverlay(),
+                          //     ),
+                          //   );
+                          // }
                         },
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -459,44 +460,44 @@ class _TransactionScreenState extends State<TransactionScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      flex: 2,
-                      child: CheckboxListTile(
-                        value: provider.addedToBank,
-                        onChanged: (val) => provider.toggleAddedToBank(val),
-                        title: const Text("Add to Bank"),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                      ),
-                    ),
+                    // Expanded(
+                    //   flex: 2,
+                    //   child: CheckboxListTile(
+                    //     value: provider.addedToBank,
+                    //     onChanged: (val) => provider.toggleAddedToBank(val),
+                    //     title: const Text("Add to Bank"),
+                    //     controlAffinity: ListTileControlAffinity.leading,
+                    //     contentPadding: EdgeInsets.zero,
+                    //     dense: true,
+                    //   ),
+                    // ),
                   ],
                 ),
                 const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final success = await provider.submitForm(_formKey);
-                      if (success && context.mounted) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => ReceiptOverlay()),
-                        );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: Text(
-                      provider.editingId == null
-                          ? 'Add Transaction'
-                          : 'Update Transaction',
-                    ),
-                  ),
-                ),
+                // SizedBox(
+                //   width: double.infinity,
+                //   child: ElevatedButton(
+                //     onPressed: () async {
+                //       final success = await provider.submitForm(_formKey);
+                //       if (success && context.mounted) {
+                //         Navigator.push(
+                //           context,
+                //           MaterialPageRoute(builder: (_) => ReceiptOverlay()),
+                //         );
+                //       }
+                //     },
+                //     style: ElevatedButton.styleFrom(
+                //       padding: const EdgeInsets.symmetric(vertical: 16),
+                //       backgroundColor: Colors.green,
+                //       foregroundColor: Colors.white,
+                //     ),
+                //     child: Text(
+                //       provider.editingId == null
+                //           ? 'Add Transaction'
+                //           : 'Update Transaction',
+                //     ),
+                //   ),
+                // ),
               ],
             ),
           ),

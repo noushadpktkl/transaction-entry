@@ -1,1 +1,28 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"shiju-charity-app","appId":"1:939293645751:android:2d94fd779a7a35381d2632","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"shiju-charity-app","configurations":{"android":"1:939293645751:android:2d94fd779a7a35381d2632","ios":"1:939293645751:ios:3cea99c60b80aa951d2632","web":"1:939293645751:web:fbbe3f593d872d9d1d2632"}}}}}}
+{
+  "hosting": [
+    {
+      "target": "firstpage",
+      "public": "build/web",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        { "source": "**", "destination": "/index.html" }
+      ]
+    },
+    {
+      "target": "secondpage",
+      "public": "build/web",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        { "source": "**", "destination": "/index.html" }
+      ]
+    }
+  ]
+}

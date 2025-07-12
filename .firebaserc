@@ -1,12 +1,5 @@
 {
-  "projects": {
-
-    "default": "shiju-charity"
-  }
-}
-
-    "default": "shiju-charity-app"
-  },
+  "projects": {},
   "targets": {
     "shiju-charity-app": {
       "hosting": {
@@ -22,4 +15,3 @@
   "etags": {},
   "dataconnectEmulatorConfig": {}
 }
->>>>>>> 11a83a63ac18ce1434b967989ecf875ea18da8e2

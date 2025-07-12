@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shiju_charity_app/home_page.dart';
+import 'package:shiju_charity_app/recipt_page.dart';
 import 'package:shiju_charity_app/shijucharity_tvapp.dart';
+import 'package:shiju_charity_app/transact.dart';
 import 'firebase_options.dart';
 import 'transaction_provider.dart';
 
@@ -28,7 +30,9 @@ class MyApp extends StatelessWidget {
         title: 'Shiju Charity',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
-        home: TransactionScreen(),
+        // home: TransactionScreen2(),
+        home: ShijuCharityTVPage(),
+        // home: ReceiptOverlay(name: 'Sainudheen maqdoomi', amount: 10000,),
       ),
     );
   }
