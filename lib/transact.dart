@@ -626,7 +626,7 @@ class TransactionScreen2 extends StatelessWidget {
 
   Future<void> _downloadExcel(BuildContext context) async {
     try {
-      // Show loading dialog
+      // Show loading
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -641,26 +641,24 @@ class TransactionScreen2 extends StatelessWidget {
         ),
       );
 
-      // Request storage permissions for Android
+      // Android permissions
       if (!kIsWeb && Platform.isAndroid) {
-        PermissionStatus storageStatus;
+        PermissionStatus status;
 
         if (await Permission.manageExternalStorage.isGranted) {
-          storageStatus = PermissionStatus.granted;
+          status = PermissionStatus.granted;
         } else {
-          storageStatus = await Permission.storage.request();
-          if (storageStatus.isDenied) {
-            storageStatus = await Permission.manageExternalStorage.request();
+          status = await Permission.storage.request();
+          if (status.isDenied) {
+            status = await Permission.manageExternalStorage.request();
           }
         }
 
-        if (!storageStatus.isGranted) {
+        if (!status.isGranted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
-                'Storage permission is required to download Excel file',
-              ),
+              content: Text('Storage permission required to download Excel'),
               backgroundColor: Colors.red,
             ),
           );
@@ -668,24 +666,22 @@ class TransactionScreen2 extends StatelessWidget {
         }
       }
 
+      // Firestore query
       QuerySnapshot querySnapshot;
       try {
         querySnapshot = await FirebaseFirestore.instance
             .collection('transaction')
             .orderBy('time', descending: true)
             .get();
-      } catch (e) {
+      } catch (_) {
         querySnapshot = await FirebaseFirestore.instance
             .collection('transaction')
             .get();
       }
 
       final docs = querySnapshot.docs;
-
       if (docs.isEmpty) {
-        // ignore: use_build_context_synchronously
         Navigator.pop(context);
-        // ignore: use_build_context_synchronously
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('No transactions found to export'),
@@ -728,6 +724,8 @@ class TransactionScreen2 extends StatelessWidget {
       }
 
       int rowCount = 0;
+      int totalAmount = 0;
+
       for (int index = 0; index < docs.length; index++) {
         final doc = docs[index];
         final data = doc.data() as Map<String, dynamic>;
@@ -742,14 +740,14 @@ class TransactionScreen2 extends StatelessWidget {
 
         String formattedTime = '';
         if (data['time'] != null && data['time'] is Timestamp) {
-          final dateTime = (data['time'] as Timestamp).toDate();
-          formattedTime = _formatDateTime(dateTime);
+          formattedTime = _formatDateTime((data['time'] as Timestamp).toDate());
         }
 
         String formattedLastEdited = '';
         if (data['lastEdited'] != null && data['lastEdited'] is Timestamp) {
-          final dateTime = (data['lastEdited'] as Timestamp).toDate();
-          formattedLastEdited = _formatDateTime(dateTime);
+          formattedLastEdited = _formatDateTime(
+            (data['lastEdited'] as Timestamp).toDate(),
+          );
         }
 
         final rowData = [
@@ -765,100 +763,96 @@ class TransactionScreen2 extends StatelessWidget {
         ];
 
         for (int i = 0; i < rowData.length; i++) {
-          final cell = sheet.cell(
-            CellIndex.indexByColumnRow(columnIndex: i, rowIndex: rowCount + 1),
+          sheet
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: i,
+                  rowIndex: rowCount + 1,
+                ),
+              )
+              .value = TextCellValue(
+            rowData[i],
           );
-          cell.value = TextCellValue(rowData[i]);
+        }
+
+        // Print in terminal (Web debug)
+        if (kIsWeb) {
+          debugPrint(
+            "[$index] $name | $phone | ₹$amount | $place | Bank: $bankName",
+          );
         }
 
         rowCount++;
+        totalAmount += int.tryParse(amount) ?? 0;
       }
 
-      final totalAmount = docs.fold<int>(0, (sum, doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        final amount = int.tryParse(data['amount']?.toString() ?? '0') ?? 0;
-        return sum + amount;
-      });
-
+      // Add total row
       final totalRowIndex = rowCount + 2;
-      sheet
-          .cell(
-            CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: totalRowIndex),
-          )
-          .value = TextCellValue(
-        'TOTAL:',
+      final totalLabelCell = sheet.cell(
+        CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: totalRowIndex),
       );
-      sheet
-          .cell(
-            CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: totalRowIndex),
-          )
-          .value = TextCellValue(
-        totalAmount.toString(),
-      );
-
-      final totalStyle = CellStyle(
+      totalLabelCell.value = TextCellValue('TOTAL:');
+      totalLabelCell.cellStyle = CellStyle(
         bold: true,
         backgroundColorHex: ExcelColor.green,
       );
-      sheet
-              .cell(
-                CellIndex.indexByColumnRow(
-                  columnIndex: 3,
-                  rowIndex: totalRowIndex,
-                ),
-              )
-              .cellStyle =
-          totalStyle;
-      sheet
-              .cell(
-                CellIndex.indexByColumnRow(
-                  columnIndex: 4,
-                  rowIndex: totalRowIndex,
-                ),
-              )
-              .cellStyle =
-          totalStyle;
+
+      final totalValueCell = sheet.cell(
+        CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: totalRowIndex),
+      );
+      totalValueCell.value = TextCellValue(totalAmount.toString());
+      totalValueCell.cellStyle = CellStyle(
+        bold: true,
+        backgroundColorHex: ExcelColor.green,
+      );
 
       final bytes = excel.encode();
-      if (bytes == null) throw Exception("❌ Excel encoding failed");
+      if (bytes == null) throw Exception('❌ Excel encoding failed');
+
+      Navigator.pop(context);
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final filename = 'Transaction_History_$timestamp.xlsx';
 
-      // ignore: use_build_context_synchronously
-      Navigator.pop(context);
-
-      final downloadsDir = Directory('/storage/emulated/0/Download');
-      if (!await downloadsDir.exists()) {
-        await downloadsDir.create(recursive: true);
-      }
-
-      final filePath = '${downloadsDir.path}/$filename';
-      final file = File(filePath);
-      await file.writeAsBytes(bytes, flush: true);
-
-      if (Platform.isAndroid) {
-        try {
-          await MediaScanner.loadMedia(path: file.path);
-        } catch (e) {
-          print('⚠️ MediaScanner failed: $e');
+      if (kIsWeb) {
+        // Download in web
+        final blob = html.Blob([bytes]);
+        final url = html.Url.createObjectUrlFromBlob(blob);
+        final anchor = html.AnchorElement(href: url)
+          ..setAttribute("download", filename)
+          ..click();
+        html.Url.revokeObjectUrl(url);
+      } else {
+        // Save to Downloads on Android/iOS
+        final downloadsDir = Directory('/storage/emulated/0/Download');
+        if (!await downloadsDir.exists()) {
+          await downloadsDir.create(recursive: true);
         }
-      }
 
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Excel saved to Downloads: $filename'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    } catch (e, st) {
+        final filePath = '${downloadsDir.path}/$filename';
+        final file = File(filePath);
+        await file.writeAsBytes(bytes, flush: true);
+
+        if (Platform.isAndroid) {
+          try {
+            await MediaScanner.loadMedia(path: file.path);
+          } catch (e) {
+            print('⚠️ MediaScanner failed: $e');
+          }
+        }
+
+        // Show success snackbar
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Excel saved to Downloads: $filename'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
       try {
-        // ignore: use_build_context_synchronously
         Navigator.pop(context);
       } catch (_) {}
-
-      // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to export Excel: $e'),
