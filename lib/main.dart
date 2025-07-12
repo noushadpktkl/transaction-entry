@@ -30,8 +30,8 @@ class MyApp extends StatelessWidget {
         title: 'Shiju Charity',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
-        // home: TransactionScreen2(),
-        home: ShijuCharityTVPage(),
+        home: TransactionScreen2(),
+        // home: ShijuCharityTVPage(),
         // home: ReceiptOverlay(name: 'Sainudheen maqdoomi', amount: 10000,),
       ),
     );

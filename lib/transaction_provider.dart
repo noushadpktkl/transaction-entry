@@ -110,17 +110,20 @@ class TransactionProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   String get searchQuery => _searchQuery;
 
   void setAddedToBank(bool val) {
     addedToBank = val;
     notifyListeners();
   }
+
   void toggleFED(bool? value) {
     fedToggle = value ?? false;
     bobToggle = false;
     notifyListeners();
   }
+
   void toggleNoName(bool? value) {
     isNoName = value ?? false;
     notifyListeners();
@@ -154,6 +157,7 @@ class TransactionProvider extends ChangeNotifier {
           }).toList();
         });
   }
+
   // ✅ FIXED: Now uses real-time streams for both bank balance and transactions
   Stream<int> get totalCombinedAmountStream {
     // Create streams for bank balance and pending transactions
@@ -172,10 +176,11 @@ class TransactionProvider extends ChangeNotifier {
     return Rx.combineLatest2<DocumentSnapshot, QuerySnapshot, int>(
       bankStream,
       transactionStream,
-          (bankDoc, txnSnapshot) {
+      (bankDoc, txnSnapshot) {
         // Calculate bank balances
         final bankData = bankDoc.data() as Map<String, dynamic>? ?? {};
-        final federal = int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
+        final federal =
+            int.tryParse(bankData['FEDERAL']?.toString() ?? '0') ?? 0;
         final baroda = int.tryParse(bankData['BOB']?.toString() ?? '0') ?? 0;
 
         // Calculate pending transactions
@@ -238,11 +243,11 @@ class TransactionProvider extends ChangeNotifier {
     final now = DateTime.now();
     final docId = now.millisecondsSinceEpoch.toString();
     bool isAddedToBank = fedToggle || bobToggle;
-    String bankName = fedToggle ? "FEDERAL BANK" : "BANK OF BARODA" ;
+    String bankName = fedToggle ? "FEDERAL BANK" : "BANK OF BARODA";
 
     final data = {
       'name': name,
-      'noName': isNoName?'yes':'no',
+      'noName': isNoName ? 'yes' : 'no',
       'place': place,
       'amount': amount,
       'phoneNumber': phoneNumber,
@@ -275,12 +280,12 @@ class TransactionProvider extends ChangeNotifier {
   void editTransaction(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     bool isAddedToBank = (data['addedToBank'] == 'yes');
-    String bankName = data['bankName'] ;
+    String bankName = data['bankName'];
     String noNameStatus = data['noName'] ?? '';
-    if(isAddedToBank){
+    if (isAddedToBank) {
       fedToggle = bankName == "FEDERAL BANK";
       bobToggle = bankName == "BANK OF BARODA";
-    }else{
+    } else {
       bobToggle = false;
       fedToggle = false;
     }
