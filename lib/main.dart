@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:shiju_charity_app/home_page.dart';
-import 'package:shiju_charity_app/recipt_page.dart';
-import 'package:shiju_charity_app/shijucharity_tvapp.dart';
-import 'package:shiju_charity_app/transact.dart';
-import 'firebase_options.dart';
-import 'transaction_provider.dart';
+import 'package:shiju_charity_app/rashikh/rashik_homepage.dart';
+import 'package:shiju_charity_app/rashikh/rashik_transactionprovider.dart';
+import 'package:shiju_charity_app/rashikh/rashikhcharity_tvapp.dart';
+import 'package:shiju_charity_app/shiju/home_page.dart';
+import 'package:shiju_charity_app/shiju/recipt_page.dart';
+import 'package:shiju_charity_app/shiju/shijucharity_tvapp.dart';
+import 'package:shiju_charity_app/shiju/transact.dart';
+import 'shiju/firebase_options.dart';
+import 'shiju/transaction_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,14 +28,18 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
         ChangeNotifierProvider(create: (_) => BankBalanceProvider()),
+        ChangeNotifierProvider(create: (_) => RashikTransactionProvider()),
+        ChangeNotifierProvider(create: (_) => RashikBankBalanceProvider()),
       ],
       child: MaterialApp(
         title: 'Shiju Charity',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
-        home: TransactionScreen2(),
+        // home: TransactionScreen2(),
         // home: ShijuCharityTVPage(),
+        // home: RashikhCharityTvApp(),
         // home: ReceiptOverlay(name: 'Sainudheen maqdoomi', amount: 10000,),
+        home: RashikHomePage(),
       ),
     );
   }

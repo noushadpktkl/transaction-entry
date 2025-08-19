@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shiju_charity_app/recipt_page.dart';
+import 'package:shiju_charity_app/shiju/recipt_page.dart';
 import 'transaction_provider.dart';
 
 class TransactionScreen extends StatefulWidget {

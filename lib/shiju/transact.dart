@@ -10,8 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:media_scanner/media_scanner.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:provider/provider.dart';
-import 'package:shiju_charity_app/recipt_page.dart';
-import 'package:shiju_charity_app/transaction_provider.dart';
+import 'package:shiju_charity_app/shiju/recipt_page.dart';
+import 'package:shiju_charity_app/shiju/transaction_provider.dart';
 import 'package:universal_html/html.dart' as html;
 
 class TransactionScreen2 extends StatelessWidget {
