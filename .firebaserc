@@ -1,5 +1,7 @@
 {
-  "projects": {},
+  "projects": {
+    "rashikApp": "rashik-charity-app"
+  },
   "targets": {
     "shiju-charity-app": {
       "hosting": {
@@ -8,6 +10,16 @@
         ],
         "secondpage": [
           "shijutvapp"
+        ]
+      }
+    },
+    "rashik-charity-app": {
+      "hosting": {
+        "firstpage": [
+          "rashik-charity-app"
+        ],
+        "secondpage": [
+          "rashik-charity-app-d28f8"
         ]
       }
     }

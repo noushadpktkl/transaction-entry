@@ -8,6 +8,7 @@ import 'package:shiju_charity_app/shiju/home_page.dart';
 import 'package:shiju_charity_app/shiju/recipt_page.dart';
 import 'package:shiju_charity_app/shiju/shijucharity_tvapp.dart';
 import 'package:shiju_charity_app/shiju/transact.dart';
+import 'login_page.dart';
 import 'shiju/firebase_options.dart';
 import 'shiju/transaction_provider.dart';
 
@@ -32,14 +33,14 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => RashikBankBalanceProvider()),
       ],
       child: MaterialApp(
-        title: 'Shiju Charity',
+        title: 'Rashik App',
         theme: ThemeData(primarySwatch: Colors.teal),
         debugShowCheckedModeBanner: false,
         // home: TransactionScreen2(),
         // home: ShijuCharityTVPage(),
         // home: RashikhCharityTvApp(),
         // home: ReceiptOverlay(name: 'Sainudheen maqdoomi', amount: 10000,),
-        home: RashikHomePage(),
+        home: LoginPage(),
       ),
     );
   }
