@@ -38,9 +38,10 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         // home: TransactionScreen2(),
         // home: ShijuCharityTVPage(),
-        // home: RashikhCharityTvApp(),
+        home: RashikhCharityTvApp(),
         // home: ReceiptOverlay(name: 'Sainudheen maqdoomi', amount: 10000,),
-        home: LoginPage(),
+        // home: RashikHomePage(),
+        // home: LoginPage(),
       ),
     );
   }
